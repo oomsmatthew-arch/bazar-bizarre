@@ -98,6 +98,17 @@ function zoekNaam(naam, namen){
   const hits=(namen||[]).filter(n=>naamSleutel(n)===k);
   return hits.length===1?hits[0]:null;
 }
+// Wie de Persoonlijke ratings mag openen. Individuele beoordelingen zijn persoonsgegevens:
+// enkel wie ze voor zijn functie nodig heeft, krijgt ze te zien. Een Parkcoach ziet iedereen;
+// de accounts hieronder zien enkel hun EIGEN ratings (en mogen de rooster beheren). Alle
+// anderen zien hier niets — ook een Admin niet. Dezelfde lijst staat in entertainment.html
+// (de keuze achter de Ratings-kaart); tests/test-rooster.js bewaakt dat ze gelijk blijven.
+const EIGEN_INZAGE=['Matthew Ooms'];
+// Geeft 'alles' (parkcoach), 'eigen' (staat in de lijst) of '' (geen toegang).
+function inzage(naam,tags){
+  if((tags||[]).indexOf('parkcoach')>=0) return 'alles';
+  return EIGEN_INZAGE.some(n=>naamSleutel(n)===naamSleutel(naam)) ? 'eigen' : '';
+}
 function leesDatum(s){                       // "1-9-2026" → Date (lokaal, middernacht)
   const m=/(\d{1,2})-(\d{1,2})-(\d{4})/.exec(s||'');
   return m ? new Date(+m[3],+m[2]-1,+m[1]) : null;
@@ -365,7 +376,7 @@ async function leesPdf(file){
 
 const API={KOPPEL:KOPPEL, VASTE_BEZETTING:VASTE_BEZETTING, isOptreden:isOptreden, uitItems:uitItems, alleenOptredens:alleenOptredens,
   voegSamen:voegSamen, verwijderUpload:verwijderUpload, koppel:koppel, minuten:minuten, mooieNaam:mooieNaam,
-  zoekNaam:zoekNaam, iso:iso, leesPdf:leesPdf,
+  zoekNaam:zoekNaam, iso:iso, leesPdf:leesPdf, EIGEN_INZAGE:EIGEN_INZAGE, inzage:inzage,
   metRuilen:metRuilen, shiftsVan:shiftsVan, voegRuilToe:voegRuilToe, verwijderRuil:verwijderRuil};
 if(typeof window!=='undefined') window.Rooster=API;
 else if(typeof globalThis!=='undefined') globalThis.Rooster=API;

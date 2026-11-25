@@ -209,4 +209,20 @@ ok(d2.ruilen.length===1 && d2.ruilen[0].naar==='Lien Ramaekers' && d2.ruilen[0].
 ok(RO.voegRuilToe(d1,sj[0],'Matthew Ooms','Julie Daems').ruilen.length===0,'terugzetten naar wie op de rooster stond = ruil weg');
 ok(RO.shiftsVan({score:5,activiteit:'O&F: Halloween Show',datum:new Date(2026,9,20),uur:'15:00'},rr,zelfde,'Matthew Ooms').length===0,'een rating via de vaste bezetting kan niet doorgezet worden');
 
+// ---- Wie mag de Persoonlijke ratings zien (privacy)
+print('— Wie mag de persoonlijke ratings zien');
+ok(RO.inzage('Julie Daems',['parkcoach'])==='alles','een parkcoach ziet iedereen');
+ok(RO.inzage('Matthew Ooms',['vast','admin'])==='eigen','Matthew ziet enkel zijn eigen ratings');
+ok(RO.inzage('ooms matthew',[])==='eigen','ook als de naam anders geschreven is');
+ok(RO.inzage('Julie Daems',['vast','admin'])==='','een admin zonder parkcoach ziet niets');
+ok(RO.inzage('Lien Ramaekers',['vast'])==='','een gewone medewerker ziet niets');
+ok(RO.inzage('Matthew',[])==='','enkel een voornaam is niet genoeg');
+var entHtml=readFile('./entertainment.html');
+var lijst=/const PERS_EIGEN=(\[[^\]]*\]);/.exec(entHtml);
+ok(lijst && JSON.stringify(eval(lijst[1]))===JSON.stringify(RO.EIGEN_INZAGE),'de lijst achter de Ratings-kaart is dezelfde als in rooster.js');
+ok(/const coach=isParkcoach\(\);/.test(entHtml),'de Ratings-kaart geeft een admin niet langer de keuze');
+ok(entHtml.indexOf('PERS_EIGEN.some(')>0 && entHtml.indexOf('PERS_EIGEN.some(')<entHtml.indexOf('e.preventDefault();',entHtml.indexOf('PERS_EIGEN.some(')) && entHtml.lastIndexOf('e.preventDefault();',entHtml.indexOf('PERS_EIGEN.some('))<entHtml.indexOf("data-key=\"ratings\"]').addEventListener"),'wie niet mag, volgt de gewone link naar Team ratings (de controle staat vóór preventDefault)');
+var rpJs=readFile('./js/ratings-persoonlijk.js');
+ok(/RO\.inzage\(_ik\.naam,_ik\.tags\)/.test(rpJs) && !/heeft\('admin'\)\|\|heeft\('parkcoach'\)/.test(rpJs),'de pagina zelf weigert wie niet mag');
+
 print(fouten?('RESULTAAT: '+fouten+' fout(en)'):'RESULTAAT: alles in orde');

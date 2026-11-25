@@ -388,21 +388,23 @@ afgevinkt.
 
 ## Rol: Parkcoach en de Persoonlijke ratings
 
-Wie met een **eigen account** is ingelogd en op de kaart **Ratings** tikt, krijgt een keuze
-tussen **Team ratings** (de gewone pagina) en **Persoonlijke ratings**. Daar ziet iedereen
-**enkel zijn eigen** ratings: de naam van het account wordt op de rooster opgezocht
-(volgorde, hoofdletters en accenten tellen niet mee, maar voor- én achternaam moeten
-kloppen — enkel een voornaam is niet genoeg). Staat je naam in de app anders dan op de
-rooster, dan zegt de pagina dat; zet ze dan gelijk in de namenlijst met **✏️ Naam**
-(de naam van een admin wijzigt enkel een admin; taken in Projecten gaan mee naar de nieuwe naam). **ENT algemeen** en
-**Extern** hebben geen persoonlijke ratings: die gaan meteen naar Team ratings.
+Beoordelingen per medewerker zijn persoonsgegevens. Sinds v9.51 zijn de **Persoonlijke
+ratings** daarom enkel zichtbaar voor wie ze voor zijn functie nodig heeft:
 
-Een **Parkcoach** (of **Admin**) kan daarnaast elke medewerker op de rooster bekijken en
-ziet welke ratings niemand konden vinden. De rooster uploaden of een maand weghalen gebeurt
-via **⚙ Beheer**: vaste mdw en admins mogen meteen, anders vraagt het het beheer-wachtwoord
-(zoals uploaden op Team ratings). Verder is een Parkcoach een
-gewone medewerker. De rol geef je in de namenlijst, en enkel een admin kan dat — anders zou
-iedereen zichzelf Parkcoach kunnen maken en de scores van collega's bekijken. De rol geeft
+- een **Parkcoach** ziet elke medewerker op de rooster, en welke ratings niemand konden vinden;
+- de accounts in `EIGEN_INZAGE` (bovenaan `js/rooster.js`, en dezelfde lijst `PERS_EIGEN` in
+  `entertainment.html`) zien **enkel hun eigen** ratings. Nu staat daar één naam in;
+- **alle anderen zien niets**, ook een Admin niet. Tikken zij op de kaart **Ratings**, dan gaan
+  ze meteen naar **Team ratings** (de cijfers per activiteit). Wie het adres van de pagina
+  toch intypt, krijgt de melding dat ze niet beschikbaar is.
+
+De naam van het account wordt op de rooster opgezocht (volgorde, hoofdletters en accenten
+tellen niet mee, maar voor- én achternaam moeten kloppen — enkel een voornaam is niet genoeg).
+De rooster uploaden, een maand weghalen of een overgenomen shift aanduiden gebeurt via
+**⚙ Beheer**: vaste mdw en admins mogen meteen, anders vraagt het het beheer-wachtwoord.
+Verder is een Parkcoach een gewone medewerker. De rol geef je in de namenlijst, en enkel een
+admin kan dat — anders zou iedereen zichzelf Parkcoach kunnen maken en de scores van
+collega's bekijken. De rol geeft
 geen enkele extra toegang elders in de app (`tests/test-toegangen.js` controleert dat).
 
 **Persoonlijke ratings** (`paginas/ratings-persoonlijk.html`) koppelt de ratings aan de
@@ -433,7 +435,7 @@ het gemiddelde, en de ratings per maand, per activiteit en per taal.
   *Shift overgenomen* de dag, de shift en wie ze echt deed, en bewaar. De ratings van die
   shift verhuizen mee. De ruil staat los van de rooster zelf (`ruilen` in dezelfde rij), dus
   een nieuwe upload van die maand wist hem niet; met het kruisje haal je hem weer weg.
-- **Dit was ik niet** (sinds v9.50): elke medewerker kan dat zelf, zonder Beheer. Onder elke
+- **Dit was ik niet** (sinds v9.50): wie zijn eigen ratings ziet, kan dat zelf, zonder Beheer. Onder elke
   eigen rating staat *Dit was ik niet*; de app vraagt dan wie de shift overnam en zet de
   rating door. Bij die collega staat erbij wie dat deed ("Matthew Ooms heeft deze rating naar
   jou gezet"), en die kan ze op zijn of haar beurt doorzetten als het niet klopt. Het is

@@ -323,17 +323,22 @@ function techniekUitAdres(){
 }
 
 // ---------------- RATINGS: TEAM OF PERSOONLIJK ----------------
-// Wie met een eigen account is ingelogd, kiest achter de Ratings-kaart tussen de
-// gastbeoordelingen van het team en de persoonlijke ratings: de eigen, of — als admin of
-// parkcoach — die van elke medewerker. ENT algemeen (gedeeld) en een extern account hebben
-// geen persoonlijke ratings; die volgen gewoon de link naar Team ratings.
+// Individuele beoordelingen zijn persoonsgegevens: enkel een Parkcoach (iedereen) en de
+// accounts in PERS_EIGEN (enkel de eigen ratings) krijgen achter de Ratings-kaart de keuze
+// tussen Team ratings en Persoonlijke ratings. Alle anderen — ook een Admin — volgen gewoon
+// de link naar Team ratings. Dezelfde lijst staat in js/rooster.js (EIGEN_INZAGE).
+const PERS_EIGEN=['Matthew Ooms'];
+function persSleutel(n){ return String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean).sort().join(' '); }
 document.querySelector('.menu .card[data-key="ratings"]').addEventListener('click',async e=>{
   const u=fullCurrentUser();
   if(!u || u.id==='entalg' || heeftRol('algemeen') || (isExtern() && !(isVasteMdw()||isAdmin()))) return;
+  // Geen toegang tot de Persoonlijke ratings: de link gewoon laten volgen (Team ratings).
+  // Dit moet VÓÓR preventDefault staan, anders doet de kaart voor hen niets meer.
+  const coach=isParkcoach();
+  if(!coach && !PERS_EIGEN.some(n=>persSleutel(n)===persSleutel(u.naam))) return;
   // Openen in een nieuw tabblad (Cmd/Ctrl-klik, middelste knop): de link gewoon laten volgen.
   if(e.metaKey||e.ctrlKey||e.shiftKey||e.button!==0) return;
   e.preventDefault();
-  const coach=isAdmin()||isParkcoach();
   const k=await bbKies({titel:'Ratings', keuzes:[
     {waarde:'team', tekst:'👥 Team ratings', sub:'Alle gastbeoordelingen'},
     {waarde:'pers', tekst:'👤 Persoonlijke ratings', sub:coach?'Per medewerker, via de rooster':'Jouw eigen ratings, via de rooster'}]});

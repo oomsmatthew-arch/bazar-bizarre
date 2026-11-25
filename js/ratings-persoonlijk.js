@@ -2,13 +2,12 @@
    Gebruikt de helpers van js/ratings.js (window.Ratings) en het inlezen/koppelen van
    js/rooster.js (window.Rooster).
 
-   Wie ziet wat:
-     • iedereen met een eigen account ziet enkel zijn eigen ratings (de naam van het account
-       wordt op de rooster opgezocht, zie Rooster.zoekNaam);
-     • een Admin of Parkcoach kan ook andere medewerkers kiezen en ziet welke ratings
-       niemand konden vinden; de rooster uploaden of weghalen gebeurt via ⚙ Beheer (vaste
-       mdw en admins meteen, anders met het beheer-wachtwoord — zoals op Team ratings);
-     • ENT algemeen (gedeeld account) en Extern zien hier niets.
+   Wie ziet wat (sinds v9.51 — individuele beoordelingen zijn persoonsgegevens):
+     • een Parkcoach ziet elke medewerker, en welke ratings niemand konden vinden;
+     • de accounts in Rooster.EIGEN_INZAGE zien enkel hun eigen ratings (de naam van het
+       account wordt op de rooster opgezocht, zie Rooster.zoekNaam);
+     • beiden beheren de rooster via ⚙ Beheer (uploaden, weghalen, shift overgenomen);
+     • alle anderen — ook een Admin, ENT algemeen en Extern — zien hier niets.
 
    De rooster wordt gedeeld bewaard, net als de ratings: in de tabel spelarchief, rij 5.
    Zo upload je hem één keer en staat hij op elk toestel. */
@@ -26,7 +25,8 @@ let _mdw='';             // getoonde medewerker (naam zoals op de rooster)
 let _koppel=null;        // uitkomst van Rooster.koppel voor het gekozen boekjaar
 let _dFilter=null;       // filter op de reacties van de getoonde medewerker: {soort, key, label}
 let _ik=null;            // wie er ingelogd is: {id, naam, tags}
-let _coach=false;        // Admin of Parkcoach: mag iedereen bekijken
+let _coach=false;        // Parkcoach: mag iedereen bekijken
+let _magBeheer=false;    // mag de rooster beheren: Parkcoach, of wie zijn eigen ratings mag zien
 let _beheer=false;       // ⚙ Beheer staat aan: rooster uploaden en weghalen (enkel voor deze keer)
 
 // ---------------------------------------------------------------- wie mag hier binnen
@@ -81,13 +81,13 @@ function render(){
   bs.innerHTML='<option value="">Alle boekjaren</option>'+bj.map(k=>'<option value="'+k+'">Boekjaar '+R.boekjaarLabel(k)+'</option>').join('');
   bs.value=_boekjaar;
   // Wat enkel een Admin of Parkcoach ziet
-  toon('beheerBtn',_coach); toon('uploadBtn',_coach&&_beheer); toon('mdwKeuze',_coach&&heeftRooster);
+  toon('beheerBtn',_magBeheer); toon('uploadBtn',_magBeheer&&_beheer); toon('mdwKeuze',_coach&&heeftRooster);
   const bb=$('beheerBtn'); bb.textContent=_beheer?'✓ Beheer':'⚙ Beheer'; bb.classList.toggle('aan',_beheer); toon('koppelInfo',_coach); toon('telling',_coach);
   toon('mdwCard',_coach&&heeftRooster); toon('dSluit',_coach);
   toon('leeg',!heeftRooster);
   toon('nietOpRooster',false);
   if(!heeftRooster){
-    $('leegTekst').innerHTML=_coach
+    $('leegTekst').innerHTML=_magBeheer
       ? '<b>Nog geen rooster.</b> Upload via <b>⚙ Beheer</b> de <b>Master Schedule</b>-PDF uit het planningsprogramma. Elke rating wordt dan gekoppeld aan wie die dag op de passende shift stond: een O&amp;F-show van 15u00 gaat naar iedereen met een O&amp;F-shift rond dat uur (ook de technieker), een Prize Night naar ENT 1 én ENT 2, een quiz naar wie op FQN staat. Upload gerust meerdere maanden; een nieuwe upload van dezelfde maand vervangt de vorige.'
       : '<b>Nog geen rooster.</b> Zodra een admin of parkcoach de rooster uploadt, zie je hier je eigen ratings: elke rating van een activiteit waarop jij op de rooster stond.';
     toon('detail',false); toon('nietCard',false); toon('ruilCard',false);
@@ -107,7 +107,7 @@ function render(){
       toon('nietOpRooster',true);
     }
     renderDetail();
-    toon('nietCard',false); toon('ruilCard',false);
+    toon('nietCard',false); renderRuil();
     return;
   }
 
@@ -152,7 +152,7 @@ function renderUploads(){
   ((_rooster&&_rooster.uploads)||[]).forEach((u,i)=>{
     const el=document.createElement('span'); el.className='upl';
     el.title=(u.bestand||'')+(u.ts?(' · opgeladen '+new Date(u.ts).toLocaleDateString('nl-BE')):'');
-    el.innerHTML='📅 '+esc(uploadLabel(u))+(_coach&&_beheer?' <button type="button" title="Deze rooster weghalen">✕</button>':'');
+    el.innerHTML='📅 '+esc(uploadLabel(u))+(_magBeheer&&_beheer?' <button type="button" title="Deze rooster weghalen">✕</button>':'');
     const b=el.querySelector('button'); if(b) b.onclick=()=>verwijder(i);
     box.appendChild(el);
   });
@@ -295,7 +295,7 @@ function renderNiet(){
 function langDatum(isoDag){ const p=String(isoDag||'').split('-'); return p.length>2?(+p[2]+'/'+(+p[1])+'/'+p[0]):''; }
 function renderRuil(){
   const card=$('ruilCard'); if(!card) return;
-  if(!(_coach&&_beheer)){ card.style.display='none'; return; }
+  if(!(_magBeheer&&_beheer)){ card.style.display='none'; return; }
   card.style.display='';
   const dag=$('ruilDag'), sh=$('ruilShift'), naar=$('ruilNaar');
   const dagen=(_rooster.dagen||[]);
@@ -328,7 +328,7 @@ async function bewaarRooster(nieuw){
   return await bewaarGedeeld(nieuw);
 }
 async function ruilToe(){
-  if(!(_coach&&_beheer)) return;
+  if(!(_magBeheer&&_beheer)) return;
   const sh=$('ruilShift'), s=(sh._lijst||[])[+sh.value], naar=$('ruilNaar').value;
   if(sh.value===''||!s||!naar){ status('Kies een dag, de shift en wie ze overnam.','fout'); return; }
   if(naar===s.n){ status(s.n+' staat al op die shift.','fout'); return; }
@@ -341,7 +341,7 @@ async function ruilToe(){
   render();
 }
 async function ruilWeg(r){
-  if(!(_coach&&_beheer)) return;
+  if(!(_magBeheer&&_beheer)) return;
   status('Bewaren…','bezig');
   const basis=recentste(_rooster, await laadGedeeld());
   const ok=await bewaarRooster(RO.verwijderRuil(basis,r));
@@ -351,7 +351,7 @@ async function ruilWeg(r){
 
 // ---------------------------------------------------------------- uploaden en weghalen (via ⚙ Beheer)
 async function upload(file){
-  if(!(_coach&&_beheer)) return;
+  if(!(_magBeheer&&_beheer)) return;
   status('Rooster inlezen…','bezig');
   try{
     const r=await RO.leesPdf(file);
@@ -370,7 +370,7 @@ async function upload(file){
   }
 }
 async function verwijder(i){
-  if(!(_coach&&_beheer)) return;
+  if(!(_magBeheer&&_beheer)) return;
   const u=_rooster&&_rooster.uploads&&_rooster.uploads[i]; if(!u) return;
   if(!await bbBevestig({titel:'Rooster weghalen?', okTekst:'Ja, weghalen', gevaar:true,
     tekst:'De rooster van '+uploadLabel(u)+' wordt weggehaald, voor iedereen. De ratings zelf blijven staan.'})) return;
@@ -387,15 +387,16 @@ async function verwijder(i){
 document.addEventListener('DOMContentLoaded',async()=>{
   const verbergLaden=()=>{ const o=$('laadOverlay'); if(o) o.classList.add('weg'); };
   _ik=R.huidigeGebruiker?R.huidigeGebruiker():null;
-  if(!eigenAccount()){ $('geenToegang').style.display=''; verbergLaden(); return; }
-  _coach=heeft('admin')||heeft('parkcoach');
+  const mag=eigenAccount() ? RO.inzage(_ik.naam,_ik.tags) : '';
+  if(!mag){ $('geenToegang').style.display=''; verbergLaden(); return; }
+  _coach=mag==='alles'; _magBeheer=true;
   $('inhoud').style.display='';
   const inp=$('fileInput');
   inp.onchange=()=>{ const f=inp.files&&inp.files[0]; if(f) upload(f); inp.value=''; };
-  $('uploadBtn').onclick=()=>{ if(_coach&&_beheer) inp.click(); };
+  $('uploadBtn').onclick=()=>{ if(_magBeheer&&_beheer) inp.click(); };
   // ⚙ Beheer aan of uit. Aanzetten vraagt het beheer-wachtwoord, behalve aan vaste mdw en admins.
   $('beheerBtn').onclick=async()=>{
-    if(!_coach) return;
+    if(!_magBeheer) return;
     if(_beheer){ _beheer=false; render(); return; }
     if(await R.vraagBeheer('Nodig om de rooster te uploaden of weg te halen. Vaste medewerkers en admins hoeven dit niet.')){ _beheer=true; render(); }
   };
