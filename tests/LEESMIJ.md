@@ -37,6 +37,7 @@ $JSC tests/test-toegangscode.js
 $JSC tests/test-doorgestuurd.js
 $JSC tests/test-rooster.js
 $JSC tests/test-serviceworker.js
+$JSC tests/test-uur24.js
 ```
 
 Elke test eindigt met `RESULTAAT: alles in orde` of een aantal fouten.
@@ -83,6 +84,7 @@ gebruiken — stilletjes door hun Node-tegenhangers.)
 | `test-doorgestuurd.js` | Het "Doorgestuurd"-scherm van het spel: één kader dat rood (nog niet verstuurd), oranje (bezig) of groen (verstuurd) wordt. Op een wifi zonder internet en bij een foutmelding van de server moet het rood worden in plaats van eindeloos "bezig" te blijven, met een knop om meteen opnieuw te proberen; zonder internet of zonder aanmelding ook rood; groen enkel als de wachtrij echt leeg is |
 | `test-rooster.js` | De persoonlijke ratings: een nagebouwde rooster-PDF (verzonnen namen) wordt gelezen — elke shift bij de juiste naam en dag, ook over twee pagina's met dezelfde dagen en aan het einde van de maand, zonder kop of voettekst als shift; verlof, restaurant en overleg worden niet bewaard. Daarna het koppelen: een show gaat naar Orry én de technieker, een taxirit tijdens een pool-shift naar het personage maar nooit naar de DJ, de pool party ook naar de DJ, Prize Night naar ENT 2, een rating buiten elke shift blijft niet gekoppeld; samenvoegen/weghalen van maanden; de Halloween Show enkel naar wie ze speelde (vaste bezetting); de namen van activiteiten (duur achteraan, Engelse/Franse gameshow, Halloween Show); en je eigen naam op de rooster terugvinden (andere volgorde, hoofdletters, zonder accent), maar nooit op enkel een voornaam; en een overgenomen shift: de rating verhuist naar wie de shift echt deed, de collega op dezelfde shift houdt ze, een nieuwe upload wist de ruil niet, en weghalen zet alles terug; "Dit was ik niet": een medewerker zet een eigen rating door, bij de collega staat wie dat deed, en die kan ze verder doorzetten; en de privacy: enkel een parkcoach ziet iedereen, de accounts in `EIGEN_INZAGE` enkel zichzelf, alle anderen (ook een admin) niets |
 | `test-serviceworker.js` | De service worker (`sw.js`) geeft gegevens uit de database nooit uit zijn bewaarde kopie. Tot v9.47 deed hij dat wel: elke lijst kwam één keer te laat binnen, dus een wijziging van een ander toestel verscheen pas na herladen en iets wat je verwijderde kwam terug. Manuals en app-bestanden blijven wel bewaard (offline) |
+| `test-uur24.js` | Het uurveld is altijd 24 uur (`js/uur24.js`): 1930 wordt 19:30, 9 wordt 09:00, am/pm en ongeldige uren worden geweigerd, het resultaat is altijd `uu:mm`; en Mijn werkuren en Projecten laden het |
 
 `nep-supabase.js` is een nagemaakte database, zodat `test-sync.js` het echte online-gedrag
 kan naspelen zonder internet.

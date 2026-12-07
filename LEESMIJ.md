@@ -731,6 +731,7 @@ werkt vanaf de startpagina én vanuit `paginas/`.
 - `inventaris-data.js` — de startlijst met prijzen
 - `projecten.js` — alles wat de projectenpagina doet
 - `ratings.js` / `ratings-vergelijk.js` — de gastbeoordelingen
+- `uur24.js` — elk uurveld (Mijn werkuren, Projecten) is een tekstveld dat zelf `uu:mm` maakt, altijd in 24 uur. Een gewoon tijdveld volgt de taal van het toestel en toont dan AM/PM
 - `ratings-persoonlijk.js` + `rooster.js` — de persoonlijke ratings: de rooster-PDF inlezen en de ratings koppelen aan wie op de shift stond
 - `techniek.js` + `techniek-melden.js` — Techniek (licht en geluid) en het venster "Kapot melden"; de gegevens in `inventaris.js` (blok TECHNIEK); `qrcode.js` maakt de QR-stickers
 - `supabase.min.js` — de database-bibliotheek
