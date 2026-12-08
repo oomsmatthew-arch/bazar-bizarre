@@ -47,6 +47,9 @@ function maak24(inp){
     const nieuw=vorm(inp.value,wissen);
     if(nieuw!==inp.value) inp.value=nieuw;
   },true);
+  // Tik je in een veld dat al ingevuld is, dan staat alles geselecteerd: gewoon het nieuwe
+  // uur typen vervangt het oude.
+  inp.addEventListener('focus',()=>{ setTimeout(()=>{ try{ if(document.activeElement===inp) inp.select(); }catch(e){} },0); });
   inp.addEventListener('blur',()=>{
     const nieuw=volledig(inp.value);
     if(nieuw!==inp.value){ inp.value=nieuw; inp.dispatchEvent(new Event('input',{bubbles:true})); }
