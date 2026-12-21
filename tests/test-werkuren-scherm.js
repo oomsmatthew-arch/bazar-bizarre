@@ -45,7 +45,7 @@ var html=readFile('./paginas/werkuren.html');
 var script=html.slice(html.indexOf('// ---------------- MIJN WERKUREN ----------------'), html.lastIndexOf('</script>'));
 eval(script+'\n'+
  'globalThis.renderAlles=renderAlles;globalThis.maandRijen=maandRijen;globalThis.openForm=openForm;'+
- 'globalThis.zetSoort=zetSoort;globalThis.werkResultaatBij=werkResultaatBij;'+
+ 'globalThis.zetSoort=zetSoort;globalThis.werkResultaatBij=werkResultaatBij;globalThis.vulStandaardDuur=vulStandaardDuur;'+
  'globalThis.zetMaand=function(j,m){toonMaand=new Date(j,m,1);};'+
  'globalThis.zetWeergave=function(w){weergave=w;};');
 
@@ -129,4 +129,27 @@ var eersteId=(kal.match(/data-id="([^"]+)"/)||[])[1];
 openForm(eersteId);
 ok(el('wuVerwijder').style.display==='','de verwijderknop verschijnt bij het aanpassen');
 
-print('\nRESULTAAT: '+(fouten?fouten+' fout(en)':'alles in orde'));
+print('\n— Ziekte —');
+// Een ziektedag telt standaard als een gewone werkdag: contracturen ÷ 5, afgerond op een
+// half uur — net als een BF. Niets ingesteld → 38u → 7u30. Apart in oktober, zodat de
+// tellingen van september hierboven niet veranderen.
+openForm(null,'2026-10-05'); vulStandaardDuur('ziekte'); zetSoort('ziekte');
+ok(+el('wuUren').value===7 && +el('wuMin').value===30,'kies je Ziekte, dan staat er meteen 7u30 ingevuld');
+ok(el('wuDuurLabel').textContent==='Hoeveel uren was je ziek?','het venster vraagt hoeveel uren je ziek was');
+ok(el('wuResultaat').innerHTML.indexOf('telt mee als Ziekte')>=0 && el('wuResultaat').innerHTML.indexOf('gewone werkdag')>=0,'en legt uit dat dat een gewone werkdag is');
+el('wuUren').value=4; el('wuMin').value=0; werkResultaatBij();
+ok(el('wuResultaat').innerHTML.indexOf('4u00')>=0 && el('wuResultaat').innerHTML.indexOf('gewone werkdag')<0,'halve dag ziek: 4u00, zonder de uitleg over een volle dag');
+BBInv.addWerkuur({gebruiker:'u1',naam:'Matthew',datum:'2026-10-05',soort:'ziekte',minuten:450});
+BBInv.addWerkuur({gebruiker:'u1',naam:'Matthew',datum:'2026-10-06',soort:'gewerkt',start:'09:00',einde:'13:00',pauze:true,minuten:240});
+BBInv.addWerkuur({gebruiker:'u1',naam:'Matthew',datum:'2026-10-06',soort:'ziekte',minuten:210,opmerking:'ziek naar huis'});
+zetMaand(2026,9); zetWeergave('kalender'); renderAlles(); kal=el('wuKalender').innerHTML;
+ok(kal.indexOf('class="kal-item ziekte"')>=0 && kal.indexOf('>Ziek 7u30<')>=0,'in de kalender: een eigen kleur en "Ziek 7u30"');
+ok(kal.indexOf('>Ziek 3u30<')>=0 && kal.indexOf('<span class="t">7u30</span>')>=0,'halve dag gewerkt + halve dag ziek: twee balkjes en het dagtotaal 7u30');
+ok(el('wuStats').innerHTML.indexOf('11u00</div><div class="l">Ziekte')>=0,'een eigen tegel: 11u00 ziekte deze maand');
+ok(el('wuStats').innerHTML.indexOf('15u00</div><div class="l">Totaal deze maand')>=0,'ziekte telt mee in het maandtotaal (4u00 + 11u00 = 15u00)');
+zetWeergave('lijst'); renderAlles();
+ok(el('wuLijst').innerHTML.indexOf('class="wu-tag ziekte">Ziekte<')>=0,'in de lijst staat het etiket Ziekte');
+rijen=maandRijen();
+ok(rijen.some(function(r){return r[0]==='Totaal Ziekte'&&r[6]==='11u00'&&r[7]==='11,00';}),'het overzicht voor je loonfiche heeft een regel Totaal Ziekte: 11u00 / 11,00');
+
+print('\nRESULTAAT:'+(fouten?fouten+' fout(en)':'alles in orde'));

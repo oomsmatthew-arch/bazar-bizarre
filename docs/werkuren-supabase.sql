@@ -21,7 +21,7 @@ create table if not exists public.werkuren (
   gebruiker text default '',            -- id uit de tabel 'gebruikers': van wie deze rij is
   naam      text default '',            -- de naam erbij, zodat een rij leesbaar blijft
   datum     text default '',            -- JJJJ-MM-DD
-  soort     text default 'gewerkt',     -- gewerkt / overuren / jv / bf / instelling / controle
+  soort     text default 'gewerkt',     -- gewerkt / overuren / jv / bf / ziekte / instelling / controle
   start     text default '',            -- HH:MM (enkel bij 'gewerkt')
   einde     text default '',            -- HH:MM (enkel bij 'gewerkt')
   pauze     boolean default true,       -- is er pauze genomen? (false = niet aftrekken)

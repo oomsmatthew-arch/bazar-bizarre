@@ -76,6 +76,7 @@
     <button type="button" class="wusoort" data-soort="overuren">Overuren</button>
     <button type="button" class="wusoort" data-soort="jv">JV</button>
     <button type="button" class="wusoort" data-soort="bf">BF</button>
+    <button type="button" class="wusoort" data-soort="ziekte">Ziekte</button>
   </div>
 
   <!-- Gewerkt: start- en einduur, met de pauzeregel eronder. -->
@@ -87,7 +88,7 @@
     <label class="wucheck"><input type="checkbox" id="wuGeenPauze"> Ik heb géén pauze genomen</label>
   </div>
 
-  <!-- Overuren / JV / BF: gewoon een aantal uren. -->
+  <!-- Overuren / JV / BF / Ziekte: gewoon een aantal uren. -->
   <div id="wuDuurvak" style="display:none">
     <label id="wuDuurLabel">Aantal uren</label>
     <div class="wu2">
@@ -124,6 +125,8 @@
 //               tenzij je aanvinkt dat je geen pauze nam.
 //   • JV      : telt als 8 uur (aan te passen in het venster).
 //   • BF      : je contracturen ÷ 5, afgerond op een half uur.
+//   • Ziekte  : een gewone werkdag, dus hetzelfde als een BF. Ziek naar huis na een
+//               halve dag? Pas het aantal aan en vul de rest in als 'gewerkt'.
 //   • Overuren: je vult zelf in hoeveel het er zijn, zodat je telling zeker klopt.
 
 const PAUZE_VANAF=390;   // 6u30 in minuten: vanaf hier gaat de pauze eraf
@@ -135,7 +138,8 @@ const SOORTEN=[
   {key:'gewerkt', naam:'Gewerkt'},
   {key:'overuren',naam:'Overuren'},
   {key:'jv',      naam:'JV'},
-  {key:'bf',      naam:'BF'}
+  {key:'bf',      naam:'BF'},
+  {key:'ziekte',  naam:'Ziekte'}
 ];
 const soortNaam=k=>(SOORTEN.find(s=>s.key===k)||{naam:k}).naam;
 
@@ -302,6 +306,7 @@ function renderStats(){
     tegel(fmtDuur(perSoort(maand,'overuren')),'Overuren','orange')+
     tegel(fmtDuur(perSoort(maand,'jv')),'JV','grey')+
     tegel(fmtDuur(perSoort(maand,'bf')),'BF','grey')+
+    tegel(fmtDuur(perSoort(maand,'ziekte')),'Ziekte','grey')+
     tegel(fmtDuur(somMinuten(jaar)),'Totaal '+toonMaand.getFullYear(),'green');
 }
 
@@ -341,6 +346,7 @@ function kalLabel(w){
   if(w.soort==='overuren') return '+'+fmtKort(w.minuten);
   if(w.soort==='jv') return 'JV '+fmtKort(w.minuten);
   if(w.soort==='bf') return 'BF '+fmtKort(w.minuten);
+  if(w.soort==='ziekte') return 'Ziek '+fmtKort(w.minuten);
   return fmtKort(w.minuten);
 }
 function kalTitel(w){
@@ -484,14 +490,15 @@ function zetSoort(k){
   document.getElementById('wuTijdvak').style.display = k==='gewerkt' ? '' : 'none';
   document.getElementById('wuDuurvak').style.display = k==='gewerkt' ? 'none' : '';
   document.getElementById('wuDuurLabel').textContent =
-    k==='overuren' ? 'Hoeveel overuren?' : (k==='jv' ? 'Hoeveel uren telt deze JV?' : 'Hoeveel uren telt deze BF?');
+    k==='overuren' ? 'Hoeveel overuren?' : k==='jv' ? 'Hoeveel uren telt deze JV?' :
+    k==='ziekte' ? 'Hoeveel uren was je ziek?' : 'Hoeveel uren telt deze BF?';
   werkResultaatBij();
 }
 // Bij het wisselen van categorie meteen het bekende aantal invullen, zodat je
-// voor een JV of BF niets moet uitrekenen.
+// voor een JV, BF of ziektedag niets moet uitrekenen.
 function vulStandaardDuur(k){
   if(k==='jv') zetDuurVelden(JV_MIN);
-  else if(k==='bf') zetDuurVelden(bfMinuten());
+  else if(k==='bf'||k==='ziekte') zetDuurVelden(bfMinuten());
   else if(k==='overuren') zetDuurVelden(0);
 }
 function zetDuurVelden(min){
@@ -510,9 +517,13 @@ function werkResultaatBij(){
     if(!min){ vak.className='wuresultaat leeg'; vak.textContent='Vul hierboven het aantal uren in.'; return; }
     vak.className='wuresultaat';
     let extra='';
-    if(formSoort==='bf') extra=' (contracturen '+fmtDuur(contractMinuten())+' ÷ 5 = '+fmtDuur(contractMinuten()/5)+
+    const contractUitleg=' (contracturen '+fmtDuur(contractMinuten())+' ÷ 5 = '+fmtDuur(contractMinuten()/5)+
       ', afgerond op een half uur '+fmtDuur(bfMinuten())+')'+
       (contractIngesteld()?'':' — dat is de standaard; zet je eigen contracturen via ⚙ Contracturen.');
+    if(formSoort==='bf') extra=contractUitleg;
+    // Een ziektedag telt standaard als een gewone werkdag. Wie halverwege ziek naar huis
+    // ging, past het aantal aan — dan staat de uitleg over je contract er niet meer bij.
+    if(formSoort==='ziekte' && min===bfMinuten()) extra=' Een gewone werkdag'+contractUitleg;
     vak.innerHTML='<b>'+fmtDuur(min)+'</b> telt mee als '+esc(soortNaam(formSoort))+'.'+esc(extra);
     return;
   }
