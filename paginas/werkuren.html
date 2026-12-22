@@ -125,13 +125,13 @@
 //               tenzij je aanvinkt dat je geen pauze nam.
 //   • JV      : telt als 8 uur (aan te passen in het venster).
 //   • BF      : je contracturen ÷ 5, afgerond op een half uur.
-//   • Ziekte  : een gewone werkdag, dus hetzelfde als een BF. Ziek naar huis na een
-//               halve dag? Pas het aantal aan en vul de rest in als 'gewerkt'.
+//   • Ziekte  : telt altijd 8 uur — vast, niet aan te passen.
 //   • Overuren: je vult zelf in hoeveel het er zijn, zodat je telling zeker klopt.
 
 const PAUZE_VANAF=390;   // 6u30 in minuten: vanaf hier gaat de pauze eraf
 const PAUZE_MIN=30;      // een half uur
 const JV_MIN=480;        // een JV-dag = 8 uur
+const ZIEKTE_MIN=480;    // een ziektedag = altijd 8 uur
 const STD_CONTRACT=2280; // 38u00 per week, tot je zelf iets anders instelt
 
 const SOORTEN=[
@@ -265,9 +265,21 @@ function renderAlles(){
   }
   melding.style.display='none';
   inhoud.style.display='';
+  const rechtgezet=zetZiektedagenRecht();
   renderMaandbalk();
   renderStats();
   renderWeergave();
+  if(rechtgezet) bbToon(rechtgezet===1 ? '1 ziektedag op 8u00 gezet.' : rechtgezet+' ziektedagen op 8u00 gezet.');
+}
+// Een ziektedag telt altijd 8 uur. De eerste versie (v9.53) vulde er contracturen ÷ 5 in
+// (7u30 bij 38u) en liet het aantal aanpassen. Wat toen ingevuld werd, zetten we hier
+// recht zodra je je uren opent — enkel je eigen dagen, en het gaat via de gewone weg mee
+// naar de database, dus ook je andere toestellen krijgen het. Staat alles al op 8u00,
+// dan gebeurt er niets.
+function zetZiektedagenRecht(){
+  const fout=mijnUren().filter(w=>w.soort==='ziekte'&&(+w.minuten||0)!==ZIEKTE_MIN);
+  fout.forEach(w=>BBInv.updateWerkuur(w.id,{minuten:ZIEKTE_MIN}));
+  return fout.length;
 }
 // De tabbladen omzetten en enkel de gekozen weergave tekenen — de andere staat verborgen
 // en wordt ook niet opgebouwd; dat scheelt werk bij elke wijziging.
@@ -488,17 +500,18 @@ function zetSoort(k){
   formSoort=k;
   document.querySelectorAll('#wuSoorten .wusoort').forEach(b=>b.classList.toggle('active',b.getAttribute('data-soort')===k));
   document.getElementById('wuTijdvak').style.display = k==='gewerkt' ? '' : 'none';
-  document.getElementById('wuDuurvak').style.display = k==='gewerkt' ? 'none' : '';
+  // Ziekte is altijd 8u: daar valt niets in te vullen, dus geen urenvakjes.
+  document.getElementById('wuDuurvak').style.display = (k==='gewerkt'||k==='ziekte') ? 'none' : '';
   document.getElementById('wuDuurLabel').textContent =
-    k==='overuren' ? 'Hoeveel overuren?' : k==='jv' ? 'Hoeveel uren telt deze JV?' :
-    k==='ziekte' ? 'Hoeveel uren was je ziek?' : 'Hoeveel uren telt deze BF?';
+    k==='overuren' ? 'Hoeveel overuren?' : (k==='jv' ? 'Hoeveel uren telt deze JV?' : 'Hoeveel uren telt deze BF?');
   werkResultaatBij();
 }
 // Bij het wisselen van categorie meteen het bekende aantal invullen, zodat je
-// voor een JV, BF of ziektedag niets moet uitrekenen.
+// voor een JV of BF niets moet uitrekenen.
 function vulStandaardDuur(k){
   if(k==='jv') zetDuurVelden(JV_MIN);
-  else if(k==='bf'||k==='ziekte') zetDuurVelden(bfMinuten());
+  else if(k==='ziekte') zetDuurVelden(ZIEKTE_MIN);
+  else if(k==='bf') zetDuurVelden(bfMinuten());
   else if(k==='overuren') zetDuurVelden(0);
 }
 function zetDuurVelden(min){
@@ -512,18 +525,19 @@ const duurUitVelden=()=>Math.max(0,(+document.getElementById('wuUren').value||0)
 // vóór je op Bewaren tikt.
 function werkResultaatBij(){
   const vak=document.getElementById('wuResultaat');
+  if(formSoort==='ziekte'){
+    vak.className='wuresultaat';
+    vak.innerHTML='<b>'+fmtDuur(ZIEKTE_MIN)+'</b> telt mee als Ziekte. Een ziektedag telt altijd 8 uur.';
+    return;
+  }
   if(formSoort!=='gewerkt'){
     const min=duurUitVelden();
     if(!min){ vak.className='wuresultaat leeg'; vak.textContent='Vul hierboven het aantal uren in.'; return; }
     vak.className='wuresultaat';
     let extra='';
-    const contractUitleg=' (contracturen '+fmtDuur(contractMinuten())+' ÷ 5 = '+fmtDuur(contractMinuten()/5)+
+    if(formSoort==='bf') extra=' (contracturen '+fmtDuur(contractMinuten())+' ÷ 5 = '+fmtDuur(contractMinuten()/5)+
       ', afgerond op een half uur '+fmtDuur(bfMinuten())+')'+
       (contractIngesteld()?'':' — dat is de standaard; zet je eigen contracturen via ⚙ Contracturen.');
-    if(formSoort==='bf') extra=contractUitleg;
-    // Een ziektedag telt standaard als een gewone werkdag. Wie halverwege ziek naar huis
-    // ging, past het aantal aan — dan staat de uitleg over je contract er niet meer bij.
-    if(formSoort==='ziekte' && min===bfMinuten()) extra=' Een gewone werkdag'+contractUitleg;
     vak.innerHTML='<b>'+fmtDuur(min)+'</b> telt mee als '+esc(soortNaam(formSoort))+'.'+esc(extra);
     return;
   }
@@ -560,7 +574,7 @@ function openForm(id,datum){
   if(w && soort!=='gewerkt') zetDuurVelden(w.minuten); else vulStandaardDuur(soort);
   zetSoort(soort);
   document.getElementById('wuModal').classList.add('open');
-  setTimeout(()=>{ try{ document.getElementById(soort==='gewerkt'?'wuStart':'wuUren').focus(); }catch(e){} },60);
+  if(soort!=='ziekte') setTimeout(()=>{ try{ document.getElementById(soort==='gewerkt'?'wuStart':'wuUren').focus(); }catch(e){} },60);
 }
 function sluitForm(){ document.getElementById('wuModal').classList.remove('open'); }
 
@@ -578,6 +592,8 @@ async function bewaarForm(){
     if(bruto===0){ bbToon('Start- en einduur zijn hetzelfde — dan is er niets gewerkt.'); return; }
     pauze=!document.getElementById('wuGeenPauze').checked;
     minuten=nettoMinuten(start,einde,pauze);
+  } else if(formSoort==='ziekte'){
+    minuten=ZIEKTE_MIN;
   } else {
     minuten=duurUitVelden();
     if(!minuten){ bbToon('Vul in hoeveel uren het zijn.'); return; }

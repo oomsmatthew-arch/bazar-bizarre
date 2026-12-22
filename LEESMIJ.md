@@ -237,7 +237,7 @@ Het gedeelde account *ENT algemeen* kan hier niets invullen — uren horen bij e
 | **Overuren** | je vult zelf in hoeveel het er zijn, zodat je telling zeker klopt |
 | **JV** | 8u00 (in het venster aan te passen) |
 | **BF** | je **contracturen ÷ 5**, afgerond op het dichtstbijzijnde half uur: 38u → 7u36 → **7u30**, 32u → 6u24 → **6u30**, 24u → 4u48 → **5u00** |
-| **Ziekte** | een gewone werkdag, dus hetzelfde als een BF (bij 38u: **7u30**). Ziek naar huis na een halve dag? Pas het aantal aan en vul wat je wél werkte in als *Gewerkt* op dezelfde dag |
+| **Ziekte** | altijd **8u00** — vast, niet aan te passen. Ziektedagen die nog met een ander aantal ingevuld stonden (de eerste versie gaf 7u30), zet de app vanzelf op 8u00 zodra je Mijn werkuren opent |
 
 Vóór je bewaart, staat er in gewone taal wat de app rekent — bv. *"09:00 tot 17:30 = 8u30
 aanwezig — vanaf 6u30 gaat er 30 min pauze af → **8u00**"*. Tik op een dag in de lijst om
